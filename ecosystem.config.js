@@ -2,10 +2,10 @@ module.exports = {
   apps: [
     {
       name: 'dalinas-backend',
-      cwd: __dirname,
+      cwd: '/home/dalina/backend/dalinas_project',
       script: 'manage.py',
       args: 'runserver 0.0.0.0:1122',
-      interpreter: '../envdalina/bin/python',
+      interpreter: '/home/dalina/backend/envdalina/bin/python',
       autorestart: true,
       watch: false,
       max_memory_restart: '512M',
