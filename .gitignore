@@ -12,6 +12,7 @@ envdalina/
 venv/
 .venv/
 
-# Media uploads & sensitive settings
+# Media uploads, migrations & sensitive settings
 media/
+migrations/
 dalinas_project/settings.py
