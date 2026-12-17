@@ -1,15 +1,16 @@
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import serializers
 
 from dalinaApp.models import (
     AdminTracking,
     Category,
+    ContactUs,
     Customer,
     HallInquiry,
     Order,
     OrderItem,
     Product,
-    ProductImage,
     Tag,
 )
 
@@ -17,7 +18,7 @@ from dalinaApp.models import (
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ['id', 'title', 'description', 'status', 'created_at']
+        fields = ['id', 'title', 'description', 'image', 'status', 'created_at']
         read_only_fields = ['id', 'created_at']
 
 
@@ -28,21 +29,14 @@ class TagSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'created_at']
 
 
-class ProductImageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ProductImage
-        fields = ['id', 'image', 'created_at']
-        read_only_fields = ['id', 'created_at']
-
-
 class ProductSerializer(serializers.ModelSerializer):
     category_title = serializers.ReadOnlyField(source='category.title')
     tag_details = TagSerializer(source='tags', many=True, read_only=True)
-    images = ProductImageSerializer(many=True, read_only=True)
-    uploaded_images = serializers.ListField(
-        child=serializers.ImageField(),
-        write_only=True,
+    day_wise = serializers.ListField(
+        child=serializers.ChoiceField(choices=Product.DAY_CHOICES),
+        allow_empty=False,
         required=False,
+        default=['all'],
     )
 
     class Meta:
@@ -57,13 +51,20 @@ class ProductSerializer(serializers.ModelSerializer):
             'description',
             'status',
             'day_wise',
-            'images',
-            'uploaded_images',
+            'image',
             'price',
             'discount_price',
             'created_at',
         ]
         read_only_fields = ['id', 'created_at']
+
+    def validate_day_wise(self, value):
+        seen = []
+        for day in value:
+            d = day.lower()
+            if d not in seen:
+                seen.append(d)
+        return seen
 
     def validate(self, attrs):
         price = attrs.get('price', getattr(self.instance, 'price', None))
@@ -75,29 +76,6 @@ class ProductSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({'discount_price': 'Discount price cannot exceed price.'})
         return attrs
 
-    def create(self, validated_data):
-        uploaded_images = validated_data.pop('uploaded_images', [])
-        tags = validated_data.pop('tags', [])
-        product = Product.objects.create(**validated_data)
-        if tags:
-            product.tags.set(tags)
-        for img in uploaded_images:
-            ProductImage.objects.create(product=product, image=img)
-        return product
-
-    def update(self, instance, validated_data):
-        uploaded_images = validated_data.pop('uploaded_images', None)
-        tags = validated_data.pop('tags', None)
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-        instance.save()
-        if tags is not None:
-            instance.tags.set(tags)
-        if uploaded_images:
-            for img in uploaded_images:
-                ProductImage.objects.create(product=instance, image=img)
-        return instance
-
 
 class CustomerSerializer(serializers.ModelSerializer):
     class Meta:
@@ -108,12 +86,21 @@ class CustomerSerializer(serializers.ModelSerializer):
 
 class OrderItemSerializer(serializers.ModelSerializer):
     product_title = serializers.ReadOnlyField(source='product.title')
+    product_image = serializers.ImageField(source='product.image', read_only=True)
     product_price = serializers.ReadOnlyField(source='product.price')
     product_discount_price = serializers.ReadOnlyField(source='product.discount_price')
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'product', 'product_title', 'product_price', 'product_discount_price', 'quantity']
+        fields = [
+            'id',
+            'product',
+            'product_title',
+            'product_image',
+            'product_price',
+            'product_discount_price',
+            'quantity',
+        ]
         read_only_fields = ['id']
 
     def validate_quantity(self, value):
@@ -142,6 +129,7 @@ class OrderSerializer(serializers.ModelSerializer):
             'phone_number',
             'customer_name',
             'items',
+            'status',
             'pickup_remark',
             'created_at',
         ]
@@ -151,6 +139,14 @@ class OrderSerializer(serializers.ModelSerializer):
         if not value:
             raise serializers.ValidationError('At least one product item is required.')
         return value
+
+    def validate_day_wise(self, value):
+        seen = []
+        for day in value:
+            d = day.lower()
+            if d not in seen:
+                seen.append(d)
+        return seen
 
     def validate(self, attrs):
         customer = attrs.get('customer')
@@ -211,8 +207,15 @@ class OrderSerializer(serializers.ModelSerializer):
 class HallInquirySerializer(serializers.ModelSerializer):
     class Meta:
         model = HallInquiry
-        fields = ['id', 'name', 'phone_number', 'booking_date', 'created_at']
+        fields = ['id', 'name', 'phone_number', 'booking_date', 'status', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+
+class ContactUsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ContactUs
+        fields = ['id', 'name', 'phone_number', 'message', 'status', 'ip_address', 'created_at']
+        read_only_fields = ['id', 'ip_address', 'created_at']
 
 
 class AdminTrackingSerializer(serializers.ModelSerializer):
@@ -236,7 +239,6 @@ class AdminTrackingSerializer(serializers.ModelSerializer):
 
 class WebsiteMenuProductSerializer(serializers.ModelSerializer):
     tags = TagSerializer(many=True, read_only=True)
-    images = ProductImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Product
@@ -245,10 +247,10 @@ class WebsiteMenuProductSerializer(serializers.ModelSerializer):
             'title',
             'description',
             'day_wise',
+            'image',
             'price',
             'discount_price',
             'tags',
-            'images',
         ]
 
 
@@ -257,9 +259,99 @@ class WebsiteMenuCategorySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Category
-        fields = ['id', 'title', 'description', 'products']
+        fields = ['id', 'title', 'description', 'image', 'products']
 
 
 class WebsiteMenuResponseSerializer(serializers.Serializer):
     day = serializers.CharField()
     categories = WebsiteMenuCategorySerializer(many=True)
+
+
+class HomeCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = ['id', 'title', 'description', 'image']
+
+
+class HomeTagSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Tag
+        fields = ['id', 'title']
+
+
+class HomeProductSerializer(serializers.ModelSerializer):
+    category_title = serializers.ReadOnlyField(source='category.title')
+    tags = HomeTagSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Product
+        fields = [
+            'id',
+            'category',
+            'category_title',
+            'title',
+            'description',
+            'day_wise',
+            'image',
+            'price',
+            'discount_price',
+            'tags',
+        ]
+
+
+class HomePageResponseSerializer(serializers.Serializer):
+    day = serializers.CharField()
+    categories = HomeCategorySerializer(many=True)
+    tags = HomeTagSerializer(many=True)
+    best_sellers = HomeProductSerializer(many=True)
+
+
+class AdminLoginSerializer(serializers.Serializer):
+    email = serializers.EmailField(required=False, allow_blank=True)
+    username = serializers.CharField(required=False, allow_blank=True)
+    password = serializers.CharField(write_only=True)
+
+    def validate_day_wise(self, value):
+        seen = []
+        for day in value:
+            d = day.lower()
+            if d not in seen:
+                seen.append(d)
+        return seen
+
+    def validate(self, attrs):
+        email = attrs.get('email', '').strip()
+        username = attrs.get('username', '').strip()
+        password = attrs.get('password')
+
+        if not email and not username:
+            raise serializers.ValidationError('Provide either "email" or "username".')
+
+        User = get_user_model()
+        user = None
+        if email:
+            user = User.objects.filter(email__iexact=email).first()
+        elif username:
+            user = User.objects.filter(username=username).first()
+
+        if user is None or not user.check_password(password):
+            raise serializers.ValidationError('Invalid credentials.')
+
+        if not user.is_active:
+            raise serializers.ValidationError('User account is disabled.')
+
+        attrs['user'] = user
+        return attrs
+
+
+class AdminUserInfoSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    username = serializers.CharField()
+    email = serializers.EmailField()
+    is_staff = serializers.BooleanField()
+    is_superuser = serializers.BooleanField()
+
+
+class AdminLoginResponseSerializer(serializers.Serializer):
+    token = serializers.CharField()
+    user = AdminUserInfoSerializer()

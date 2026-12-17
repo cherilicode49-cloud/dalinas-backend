@@ -7,6 +7,7 @@ class Category(models.Model):
 
     title = models.CharField(max_length=255, unique=True)
     description = models.TextField(blank=True, default='')
+    image = models.ImageField(upload_to='categories/', blank=True, null=True)
     status = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -51,7 +52,8 @@ class Product(models.Model):
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True, default='')
     status = models.BooleanField(default=True)
-    day_wise = models.CharField(max_length=10, choices=DAY_CHOICES, default='all')
+    day_wise = models.JSONField(default=list)
+    image = models.ImageField(upload_to='products/', blank=True, null=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -61,20 +63,6 @@ class Product(models.Model):
 
     def __str__(self):
         return self.title
-
-
-class ProductImage(models.Model):
-    """Multiple images associated with a product."""
-
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
-    image = models.ImageField(upload_to='products/')
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['created_at']
-
-    def __str__(self):
-        return f"Image for {self.product.title}"
 
 
 class Customer(models.Model):
@@ -92,9 +80,10 @@ class Customer(models.Model):
 
 
 class Order(models.Model):
-    """Customer order supporting multiple products and pickup remark."""
+    """Customer order supporting multiple products, status, and pickup remark."""
 
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='orders')
+    status = models.CharField(max_length=50, default='pending')
     pickup_remark = models.TextField(blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -122,6 +111,7 @@ class HallInquiry(models.Model):
     name = models.CharField(max_length=255)
     phone_number = models.CharField(max_length=20)
     booking_date = models.DateField()
+    status = models.CharField(max_length=50, default='pending')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -130,6 +120,24 @@ class HallInquiry(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.booking_date}"
+
+
+class ContactUs(models.Model):
+    """Website contact us submission with status and client IP address."""
+
+    name = models.CharField(max_length=255)
+    phone_number = models.CharField(max_length=20)
+    message = models.TextField()
+    status = models.CharField(max_length=50, default='pending')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = 'Contact Us'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.name} ({self.phone_number})"
 
 
 class AdminTracking(models.Model):

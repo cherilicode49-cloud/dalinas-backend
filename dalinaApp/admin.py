@@ -3,12 +3,12 @@ from django.contrib import admin
 from dalinaApp.models import (
     AdminTracking,
     Category,
+    ContactUs,
     Customer,
     HallInquiry,
     Order,
     OrderItem,
     Product,
-    ProductImage,
     Tag,
 )
 from dalinaApp.tracking import compute_changes, record_admin_action, snapshot_instance
@@ -71,7 +71,7 @@ class CategoryAdmin(TrackedModelAdmin):
     list_display = ('id', 'title', 'status', 'created_at')
     list_filter = ('status',)
     search_fields = ('title', 'description')
-    tracked_fields = ('title', 'description', 'status')
+    tracked_fields = ('title', 'description', 'image', 'status')
 
 
 @admin.register(Tag)
@@ -82,19 +82,13 @@ class TagAdmin(TrackedModelAdmin):
     tracked_fields = ('title', 'status')
 
 
-class ProductImageInline(admin.TabularInline):
-    model = ProductImage
-    extra = 1
-
-
 @admin.register(Product)
 class ProductAdmin(TrackedModelAdmin):
     list_display = ('id', 'title', 'category', 'day_wise', 'price', 'discount_price', 'status', 'created_at')
-    list_filter = ('status', 'day_wise', 'category', 'tags')
+    list_filter = ('status', 'category', 'tags')
     search_fields = ('title', 'description')
     filter_horizontal = ('tags',)
-    inlines = [ProductImageInline]
-    tracked_fields = ('category', 'title', 'description', 'status', 'day_wise', 'price', 'discount_price')
+    tracked_fields = ('category', 'title', 'description', 'status', 'day_wise', 'image', 'price', 'discount_price')
 
 
 @admin.register(Customer)
@@ -110,17 +104,24 @@ class OrderItemInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ('id', 'customer', 'pickup_remark', 'created_at')
-    list_filter = ('created_at',)
+    list_display = ('id', 'customer', 'status', 'pickup_remark', 'created_at')
+    list_filter = ('status', 'created_at')
     search_fields = ('customer__name', 'customer__phone_number', 'items__product__title')
     inlines = [OrderItemInline]
 
 
 @admin.register(HallInquiry)
 class HallInquiryAdmin(admin.ModelAdmin):
-    list_display = ('id', 'name', 'phone_number', 'booking_date', 'created_at')
-    list_filter = ('booking_date',)
+    list_display = ('id', 'name', 'phone_number', 'booking_date', 'status', 'created_at')
+    list_filter = ('status', 'booking_date')
     search_fields = ('name', 'phone_number')
+
+
+@admin.register(ContactUs)
+class ContactUsAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name', 'phone_number', 'status', 'ip_address', 'created_at')
+    list_filter = ('status', 'created_at')
+    search_fields = ('name', 'phone_number', 'message', 'ip_address')
 
 
 @admin.register(AdminTracking)
