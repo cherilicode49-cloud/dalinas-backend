@@ -1,5 +1,6 @@
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenRefreshView
 
 from dalinaApp.views import (
     AdminLoginView,
@@ -38,5 +39,6 @@ urlpatterns = [
 
     # Admin APIs
     path('admin/login/', AdminLoginView.as_view(), name='admin-login'),
+    path('admin/token/refresh/', TokenRefreshView.as_view(), name='admin-token-refresh'),
     path('admin/', include(admin_router.urls)),
 ]

@@ -5,10 +5,10 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import generics, permissions, status, viewsets
-from rest_framework.authtoken.models import Token
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from dalinaApp.models import (
     AdminTracking,
@@ -458,10 +458,13 @@ class AdminLoginView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        token, _ = Token.objects.get_or_create(user=user)
+        refresh = RefreshToken.for_user(user)
+        access_token = str(refresh.access_token)
         return Response(
             {
-                'token': token.key,
+                'access': access_token,
+                'refresh': str(refresh),
+                'token': access_token,
                 'user': {
                     'id': user.id,
                     'username': user.username,

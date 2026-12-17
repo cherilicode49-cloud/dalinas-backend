@@ -387,15 +387,33 @@ class DalinaAPITests(APITestCase):
             password='User@1234',
         )
 
-        # 1. Login with email + password
+        # 1. Login with email + password -> returns JWT access/refresh
         resp = self.client.post('/api/admin/login/', {
             'email': 'admin@dalinas.local',
             'password': 'Dalina@1234',
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIn('access', resp.data)
+        self.assertIn('refresh', resp.data)
         self.assertIn('token', resp.data)
         self.assertEqual(resp.data['user']['username'], 'masteradmin')
         self.assertTrue(resp.data['user']['is_staff'])
+
+        # Authenticate with Authorization: Bearer <access>
+        auth_resp = self.client.get(
+            '/api/admin/categories/',
+            HTTP_AUTHORIZATION=f"Bearer {resp.data['access']}",
+        )
+        self.assertEqual(auth_resp.status_code, status.HTTP_200_OK)
+
+        # Refresh access token
+        refresh_resp = self.client.post(
+            '/api/admin/token/refresh/',
+            {'refresh': resp.data['refresh']},
+            format='json',
+        )
+        self.assertEqual(refresh_resp.status_code, status.HTTP_200_OK)
+        self.assertIn('access', refresh_resp.data)
 
         # 2. Login with username + password
         resp2 = self.client.post('/api/admin/login/', {
@@ -403,7 +421,7 @@ class DalinaAPITests(APITestCase):
             'password': 'Dalina@1234',
         }, format='json')
         self.assertEqual(resp2.status_code, status.HTTP_200_OK)
-        self.assertEqual(resp2.data['token'], resp.data['token'])
+        self.assertIn('access', resp2.data)
 
         # 3. Non-staff user rejected with 403
         non_admin_resp = self.client.post('/api/admin/login/', {

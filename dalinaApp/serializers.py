@@ -356,5 +356,7 @@ class AdminUserInfoSerializer(serializers.Serializer):
 
 
 class AdminLoginResponseSerializer(serializers.Serializer):
+    access = serializers.CharField()
+    refresh = serializers.CharField()
     token = serializers.CharField()
     user = AdminUserInfoSerializer()
