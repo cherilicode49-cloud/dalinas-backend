@@ -79,7 +79,7 @@ class TrackedModelViewSet(viewsets.ModelViewSet):
         obj_id = instance.pk
         model_name = instance.__class__.__name__
         desc = f"Deleted {model_name}: {instance}"
-        instance.delete()
+        instance.soft_delete()
         AdminTracking.objects.create(
             admin_user=self.request.user if self.request.user.is_authenticated else None,
             action='DELETE',
@@ -117,9 +117,9 @@ class ProductViewSet(TrackedModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = ['category', 'status', 'tags']
-    search_fields = ['title', 'description', 'allergen', 'category__title']
+    search_fields = ['title', 'description', 'ingredients', 'allergen', 'category__title']
     ordering_fields = ['created_at', 'price', 'title']
-    tracked_fields = ('category', 'title', 'description', 'allergen', 'status', 'day_wise', 'price', 'discount_price')
+    tracked_fields = ('category', 'title', 'description', 'ingredients', 'allergen', 'status', 'day_wise', 'price', 'discount_price')
 
     @extend_schema(
         parameters=[
@@ -208,7 +208,7 @@ class HallInquiryViewSet(viewsets.ModelViewSet):
     serializer_class = HallInquirySerializer
     permission_classes = [permissions.IsAuthenticated]
     filterset_fields = ['booking_date', 'status']
-    search_fields = ['name', 'phone_number']
+    search_fields = ['name', 'phone_number', 'message']
     ordering_fields = ['booking_date', 'created_at', 'status']
 
 

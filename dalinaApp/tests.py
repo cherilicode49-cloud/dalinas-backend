@@ -11,6 +11,7 @@ from rest_framework.test import APITestCase
 from dalinaApp.models import (
     AdminTracking,
     Category,
+    ContactUs,
     Customer,
     HallInquiry,
     Order,
@@ -334,6 +335,44 @@ class DalinaAPITests(APITestCase):
         self.assertEqual(cat_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(len(cat_resp.data['categories']), 1)
         self.assertEqual(cat_resp.data['categories'][0]['title'], 'Beverages')
+
+    def test_soft_delete_all_modules(self):
+        cat = Category.objects.create(title='SoftCat')
+        tag = Tag.objects.create(title='SoftTag')
+        prod = Product.objects.create(category=cat, title='SoftProd', price='100.00', day_wise=['all'])
+        cust = Customer.objects.create(name='SoftCust', phone_number='9000011111')
+        order = Order.objects.create(customer=cust)
+        inq = HallInquiry.objects.create(name='SoftInq', phone_number='9000022222', booking_date='2026-12-30')
+        contact = ContactUs.objects.create(name='SoftContact', phone_number='9000033333', message='Hi')
+
+        for url in [
+            f'/api/admin/products/{prod.id}/',
+            f'/api/admin/tags/{tag.id}/',
+            f'/api/admin/categories/{cat.id}/',
+            f'/api/admin/orders/{order.id}/',
+            f'/api/admin/customers/{cust.id}/',
+            f'/api/admin/hall-inquiries/{inq.id}/',
+            f'/api/admin/contact-us/{contact.id}/',
+        ]:
+            self.assertEqual(self.client.delete(url).status_code, status.HTTP_204_NO_CONTENT)
+
+        # Excluded from default managers
+        self.assertEqual(Category.objects.count(), 0)
+        self.assertEqual(Tag.objects.count(), 0)
+        self.assertEqual(Product.objects.count(), 0)
+        self.assertEqual(Customer.objects.count(), 0)
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(HallInquiry.objects.count(), 0)
+        self.assertEqual(ContactUs.objects.count(), 0)
+
+        # Preserved in all_objects with is_deleted=True
+        self.assertEqual(Category.all_objects.filter(is_deleted=True).count(), 1)
+        self.assertEqual(Product.all_objects.filter(is_deleted=True).count(), 1)
+        self.assertEqual(Order.all_objects.filter(is_deleted=True).count(), 1)
+
+        # Re-creating a soft-deleted unique title/phone succeeds
+        recreated = self.client.post('/api/admin/categories/', {'title': 'SoftCat'}, format='json')
+        self.assertEqual(recreated.status_code, status.HTTP_201_CREATED)
 
     def test_website_menu_category_and_day_wise(self):
         active_cat = Category.objects.create(title='Specials', status=True)

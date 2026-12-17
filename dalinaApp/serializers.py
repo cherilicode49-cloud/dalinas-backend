@@ -21,12 +21,28 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = ['id', 'title', 'description', 'image', 'status', 'created_at']
         read_only_fields = ['id', 'created_at']
 
+    def validate_title(self, value):
+        qs = Category.objects.filter(title=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('Category with this title already exists.')
+        return value
+
 
 class TagSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tag
         fields = ['id', 'title', 'status', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+    def validate_title(self, value):
+        qs = Tag.objects.filter(title=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('Tag with this title already exists.')
+        return value
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -49,6 +65,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'tag_details',
             'title',
             'description',
+            'ingredients',
             'allergen',
             'status',
             'day_wise',
@@ -83,6 +100,14 @@ class CustomerSerializer(serializers.ModelSerializer):
         model = Customer
         fields = ['id', 'name', 'phone_number', 'created_at']
         read_only_fields = ['id', 'created_at']
+
+    def validate_phone_number(self, value):
+        qs = Customer.objects.filter(phone_number=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError('Customer with this phone number already exists.')
+        return value
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
@@ -208,7 +233,7 @@ class OrderSerializer(serializers.ModelSerializer):
 class HallInquirySerializer(serializers.ModelSerializer):
     class Meta:
         model = HallInquiry
-        fields = ['id', 'name', 'phone_number', 'booking_date', 'status', 'created_at']
+        fields = ['id', 'name', 'phone_number', 'booking_date', 'message', 'status', 'created_at']
         read_only_fields = ['id', 'created_at']
 
 
@@ -247,6 +272,7 @@ class WebsiteMenuProductSerializer(serializers.ModelSerializer):
             'id',
             'title',
             'description',
+            'ingredients',
             'allergen',
             'day_wise',
             'image',
@@ -293,6 +319,7 @@ class HomeProductSerializer(serializers.ModelSerializer):
             'category_title',
             'title',
             'description',
+            'ingredients',
             'allergen',
             'day_wise',
             'image',
