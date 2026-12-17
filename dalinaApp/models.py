@@ -51,6 +51,7 @@ class Product(models.Model):
     tags = models.ManyToManyField(Tag, blank=True, related_name='products')
     title = models.CharField(max_length=255)
     description = models.TextField(blank=True, default='')
+    allergen = models.TextField(blank=True, default='')
     status = models.BooleanField(default=True)
     day_wise = models.JSONField(default=list)
     image = models.ImageField(upload_to='products/', blank=True, null=True)

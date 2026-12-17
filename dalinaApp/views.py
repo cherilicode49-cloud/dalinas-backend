@@ -117,9 +117,9 @@ class ProductViewSet(TrackedModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     filterset_fields = ['category', 'status', 'tags']
-    search_fields = ['title', 'description', 'category__title']
+    search_fields = ['title', 'description', 'allergen', 'category__title']
     ordering_fields = ['created_at', 'price', 'title']
-    tracked_fields = ('category', 'title', 'description', 'status', 'day_wise', 'price', 'discount_price')
+    tracked_fields = ('category', 'title', 'description', 'allergen', 'status', 'day_wise', 'price', 'discount_price')
 
     @extend_schema(
         parameters=[
