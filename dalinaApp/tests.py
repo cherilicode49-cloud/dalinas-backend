@@ -117,6 +117,32 @@ class DalinaAPITests(APITestCase):
         }, format='json')
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
+        # Updating discount_price to null (JSON) and empty/null (multipart) should be accepted
+        prod = Product.objects.create(
+            category=cat,
+            title='Cold Coffee',
+            price='100.00',
+            discount_price='80.00',
+            day_wise=['all'],
+        )
+        patch_null = self.client.patch(
+            f'/api/admin/products/{prod.id}/',
+            {'discount_price': None},
+            format='json',
+        )
+        self.assertEqual(patch_null.status_code, status.HTTP_200_OK)
+        self.assertIsNone(patch_null.data['discount_price'])
+
+        prod.discount_price = '80.00'
+        prod.save()
+        patch_empty_form = self.client.patch(
+            f'/api/admin/products/{prod.id}/',
+            {'discount_price': ''},
+            format='multipart',
+        )
+        self.assertEqual(patch_empty_form.status_code, status.HTTP_200_OK)
+        self.assertIsNone(patch_empty_form.data['discount_price'])
+
     def test_order_auto_create_and_reuse_customer_by_phone(self):
         cat = Category.objects.create(title='Mains')
         product1 = Product.objects.create(

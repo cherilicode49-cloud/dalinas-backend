@@ -54,6 +54,12 @@ class ProductSerializer(serializers.ModelSerializer):
         required=False,
         default=['all'],
     )
+    discount_price = serializers.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Product
@@ -75,6 +81,13 @@ class ProductSerializer(serializers.ModelSerializer):
             'created_at',
         ]
         read_only_fields = ['id', 'created_at']
+
+    def to_internal_value(self, data):
+        if hasattr(data, 'copy'):
+            data = data.copy()
+        if data.get('discount_price') in ('', 'null', 'None', None) and 'discount_price' in data:
+            data['discount_price'] = None
+        return super().to_internal_value(data)
 
     def validate_day_wise(self, value):
         seen = []
