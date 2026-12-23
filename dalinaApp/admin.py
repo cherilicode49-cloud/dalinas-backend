@@ -84,11 +84,11 @@ class TagAdmin(TrackedModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(TrackedModelAdmin):
-    list_display = ('id', 'title', 'category', 'day_wise', 'price', 'discount_price', 'status', 'created_at')
+    list_display = ('id', 'title', 'category', 'day_wise', 'price', 'discount_price', 'price_unit', 'status', 'created_at')
     list_filter = ('status', 'category', 'tags')
     search_fields = ('title', 'description')
     filter_horizontal = ('tags',)
-    tracked_fields = ('category', 'title', 'description', 'ingredients', 'allergen', 'status', 'day_wise', 'image', 'price', 'discount_price')
+    tracked_fields = ('category', 'title', 'description', 'ingredients', 'allergen', 'status', 'day_wise', 'image', 'price', 'discount_price', 'price_unit')
 
 
 @admin.register(Customer)

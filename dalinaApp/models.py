@@ -106,6 +106,7 @@ class Product(SoftDeleteModel):
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     price = models.DecimalField(max_digits=10, decimal_places=2)
     discount_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price_unit = models.CharField(max_length=50, default='per plate')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

@@ -119,7 +119,7 @@ class ProductViewSet(TrackedModelViewSet):
     filterset_fields = ['category', 'status', 'tags']
     search_fields = ['title', 'description', 'ingredients', 'allergen', 'category__title']
     ordering_fields = ['created_at', 'price', 'title']
-    tracked_fields = ('category', 'title', 'description', 'ingredients', 'allergen', 'status', 'day_wise', 'price', 'discount_price')
+    tracked_fields = ('category', 'title', 'description', 'ingredients', 'allergen', 'status', 'day_wise', 'price', 'discount_price', 'price_unit')
 
     @extend_schema(
         parameters=[

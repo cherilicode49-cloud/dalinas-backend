@@ -78,6 +78,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'image',
             'price',
             'discount_price',
+            'price_unit',
             'created_at',
         ]
         read_only_fields = ['id', 'created_at']
@@ -128,6 +129,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     product_image = serializers.ImageField(source='product.image', read_only=True)
     product_price = serializers.ReadOnlyField(source='product.price')
     product_discount_price = serializers.ReadOnlyField(source='product.discount_price')
+    product_price_unit = serializers.ReadOnlyField(source='product.price_unit')
 
     class Meta:
         model = OrderItem
@@ -138,6 +140,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
             'product_image',
             'product_price',
             'product_discount_price',
+            'product_price_unit',
             'quantity',
         ]
         read_only_fields = ['id']
@@ -291,6 +294,7 @@ class WebsiteMenuProductSerializer(serializers.ModelSerializer):
             'image',
             'price',
             'discount_price',
+            'price_unit',
             'tags',
         ]
 
@@ -338,6 +342,7 @@ class HomeProductSerializer(serializers.ModelSerializer):
             'image',
             'price',
             'discount_price',
+            'price_unit',
             'tags',
         ]
 
